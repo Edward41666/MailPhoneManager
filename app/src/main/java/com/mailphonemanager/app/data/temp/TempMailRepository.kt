@@ -32,7 +32,9 @@ class TempMailRepository(
     fun sessions(): List<TempMailSession> {
         val raw = prefs.getString(KEY_SESSIONS) ?: return emptyList()
         val type = object : TypeToken<List<TempMailSession>>() {}.type
-        val list: List<TempMailSession> = runCatching { gson.fromJson(raw, type) }.getOrNull().orEmpty()
+        val list: List<TempMailSession> = runCatching<List<TempMailSession>> {
+            gson.fromJson<List<TempMailSession>>(raw, type)
+        }.getOrNull().orEmpty()
         return list.filter { it.address.isNotBlank() }.sortedByDescending { it.createdAt }
     }
 
