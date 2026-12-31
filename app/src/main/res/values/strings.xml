@@ -339,7 +339,7 @@
     <string name="privacy_s6_body">Os arquivos de backup são cifrados com AES-256-GCM e chave derivada da sua senha (PBKDF2, 210 mil iterações). Tokens de acesso não são incluídos no backup. Contas restauradas aparecem sem token e precisam ser reconectadas.</string>
     <string name="privacy_s7_title">Permissões usadas</string>
     <string name="privacy_s7_body">INTERNET e ACCESS_NETWORK_STATE para Gmail, Drive e Twilio; POST_NOTIFICATIONS para avisos de novas mensagens; READ_SMS para exibir SMS do aparelho sob sua autorização; USE_BIOMETRIC para desbloqueio por biometria. Nenhuma permissão é usada para fins diferentes dos descritos aqui.</string>
-    <string name="privacy_footer">Mail &amp; Phone Manager 1.0.0 — este texto acompanha o app e descreve o comportamento real das integrações.</string>
+    <string name="privacy_footer">Mail &amp; Phone Manager 1.1.0 — este texto acompanha o app e descreve o comportamento real das integrações.</string>
     <string name="temp_mail_title">E-mail temporário</string>
     <string name="temp_mail_generate">Gerar e-mail temporário</string>
     <string name="temp_mail_regenerate">Novo endereço</string>

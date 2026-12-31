@@ -332,7 +332,7 @@
     <string name="privacy_s6_body">Backup files are encrypted with AES-256-GCM and a key derived from your password (PBKDF2, 210 thousand iterations). Access tokens are not included. Restored accounts appear without a token and must be reconnected.</string>
     <string name="privacy_s7_title">Permissions used</string>
     <string name="privacy_s7_body">INTERNET and ACCESS_NETWORK_STATE for Gmail, Drive and Twilio; POST_NOTIFICATIONS for new message alerts; READ_SMS to show device SMS under your authorization; USE_BIOMETRIC for biometric unlock. No permission is used for purposes other than those described here.</string>
-    <string name="privacy_footer">Mail &amp; Phone Manager 1.0.0 — this text ships with the app and describes the real behavior of the integrations.</string>
+    <string name="privacy_footer">Mail &amp; Phone Manager 1.1.0 — this text ships with the app and describes the real behavior of the integrations.</string>
     <string name="temp_mail_title">Temporary email</string>
     <string name="temp_mail_generate">Generate temporary email</string>
     <string name="temp_mail_regenerate">New address</string>

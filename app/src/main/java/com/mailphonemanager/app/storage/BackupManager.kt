@@ -1,5 +1,6 @@
 package com.mailphonemanager.app.storage
 
+import com.mailphonemanager.app.BuildConfig
 import com.google.gson.Gson
 import com.mailphonemanager.app.core.BackupCipher
 import com.mailphonemanager.app.data.database.AppDatabase
@@ -42,7 +43,7 @@ data class BackupVaultItem(
 
 data class BackupPayload(
     val schemaVersion: Int = SCHEMA_VERSION,
-    val appVersion: String = "1.0.0",
+    val appVersion: String = BuildConfig.VERSION_NAME,
     val createdAt: Long = System.currentTimeMillis(),
     val accounts: List<BackupAccount> = emptyList(),
     val phoneNumbers: List<BackupPhoneNumber> = emptyList(),

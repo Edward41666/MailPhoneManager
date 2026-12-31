@@ -1,4 +1,4 @@
-# Mail & Phone Manager 1.0.0
+# Mail & Phone Manager 1.1.0
 
 App Android nativo em Kotlin + Jetpack Compose (Material 3) para gerenciar contas do Gmail, números de telefone, SMS do próprio aparelho, números virtuais Twilio (opcional), e-mail e telefone temporários, cofre pessoal e backup criptografado local/Google Drive.
 

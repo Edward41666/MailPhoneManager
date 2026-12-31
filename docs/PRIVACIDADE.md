@@ -1,4 +1,4 @@
-# Política de privacidade e permissões — Mail & Phone Manager 1.0.0
+# Política de privacidade e permissões — Mail & Phone Manager 1.1.0
 
 Última atualização: dezembro de 2026
 
