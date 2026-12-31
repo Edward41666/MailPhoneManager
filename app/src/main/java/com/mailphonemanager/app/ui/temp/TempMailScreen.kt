@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.MailOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Share
@@ -53,6 +54,9 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.navigation.NavHostController
 import com.mailphonemanager.app.R
 import com.mailphonemanager.app.core.formatShortDateTime
+import com.mailphonemanager.app.data.database.VaultItemEntity
+import com.mailphonemanager.app.data.database.VaultType
+import com.mailphonemanager.app.data.repository.VaultRepository
 import com.mailphonemanager.app.data.temp.TempMailRepository
 import com.mailphonemanager.app.data.temp.TempMailSession
 import com.mailphonemanager.app.di.AppContainer
@@ -70,11 +74,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.Instant
 
-enum class TempMailNotice { CREATED, DELETED, ADDRESS_COPIED }
+enum class TempMailNotice { CREATED, REMOVED, ADDRESS_COPIED, CODE_COPIED, SAVED_VAULT, VAULT_ERROR }
 
 data class TempMailUiState(
     val loading: Boolean = true,
     val busy: Boolean = false,
+    val sessions: List<TempMailSession> = emptyList(),
     val session: TempMailSession? = null,
     val messages: List<TempMailMessage> = emptyList(),
     val openedId: String? = null,
@@ -82,13 +87,17 @@ data class TempMailUiState(
     val notice: TempMailNotice? = null
 )
 
-class TempMailViewModel(private val repository: TempMailRepository) : ViewModel() {
+class TempMailViewModel(
+    private val repository: TempMailRepository,
+    private val vaultRepository: VaultRepository
+) : ViewModel() {
     private val _state = MutableStateFlow(TempMailUiState())
     val state: StateFlow<TempMailUiState> = _state.asStateFlow()
 
     init {
+        val list = repository.sessions()
         val session = repository.current()
-        _state.update { it.copy(session = session, loading = session != null) }
+        _state.update { it.copy(sessions = list, session = session, loading = session != null) }
         if (session != null) refresh()
     }
 
@@ -98,8 +107,9 @@ class TempMailViewModel(private val repository: TempMailRepository) : ViewModel(
             .onSuccess { session ->
                 _state.update {
                     it.copy(
-                        busy = false, session = session, messages = emptyList(), openedId = null,
-                        loading = false, notice = TempMailNotice.CREATED
+                        busy = false, sessions = repository.sessions(), session = session,
+                        messages = emptyList(), openedId = null, loading = false,
+                        notice = TempMailNotice.CREATED
                     )
                 }
                 refresh()
@@ -107,14 +117,46 @@ class TempMailViewModel(private val repository: TempMailRepository) : ViewModel(
             .onFailure { error -> fail(error) }
     }
 
+    fun selectAddress(address: String) = viewModelScope.launch {
+        if (repository.current()?.address == address) return@launch
+        repository.select(address)
+        val session = repository.current()
+        _state.update {
+            it.copy(session = session, messages = emptyList(), openedId = null, busy = true, error = null)
+        }
+        if (session != null) loadMessages(session.address) else _state.update { it.copy(busy = false) }
+    }
+
+    fun removeAddress(address: String) = viewModelScope.launch {
+        repository.removeLocal(address)
+        val session = repository.current()
+        _state.update {
+            it.copy(
+                sessions = repository.sessions(), session = session, messages = emptyList(),
+                openedId = null, busy = session != null, error = null, notice = TempMailNotice.REMOVED
+            )
+        }
+        if (session != null) loadMessages(session.address) else _state.update { it.copy(busy = false, loading = false) }
+    }
+
     fun refresh() = viewModelScope.launch {
-        if (repository.current() == null) {
+        val session = repository.current()
+        if (session == null) {
             _state.update { it.copy(loading = false) }
             return@launch
         }
         _state.update { it.copy(busy = true, error = null) }
-        repository.messages()
-            .onSuccess { list -> _state.update { it.copy(busy = false, loading = false, messages = list.reversed()) } }
+        loadMessages(session.address)
+    }
+
+    private suspend fun loadMessages(address: String) {
+        repository.messages(address)
+            .onSuccess { list ->
+                _state.update { current ->
+                    if (current.session?.address != address) current
+                    else current.copy(busy = false, loading = false, messages = list.reversed())
+                }
+            }
             .onFailure { error -> fail(error) }
     }
 
@@ -122,17 +164,36 @@ class TempMailViewModel(private val repository: TempMailRepository) : ViewModel(
         current.copy(openedId = if (current.openedId == id) null else id)
     }
 
-    fun removeLocal() = viewModelScope.launch {
-        repository.clearLocal()
-        _state.update {
-            it.copy(
-                busy = false, session = null, messages = emptyList(), openedId = null,
-                loading = false, notice = TempMailNotice.DELETED
-            )
+    fun saveMessageToVault(message: TempMailMessage) {
+        viewModelScope.launch {
+            val session = _state.value.session ?: return@launch
+            val body = message.bodyText.ifBlank { stripHtml(message.bodyHtml) }
+            val content = buildString {
+                appendLine("De: ${message.from}")
+                if (message.to.isNotBlank()) appendLine("Para: ${message.to}")
+                appendLine("Data: ${isoShort(message.createdAt)}")
+                appendLine("Endereço: ${session.address}")
+                appendLine()
+                append(body)
+            }
+            val id = runCatching {
+                vaultRepository.save(
+                    VaultItemEntity(
+                        type = VaultType.EMAIL,
+                        title = message.subject.ifBlank { "(sem assunto)" },
+                        content = content,
+                        category = "E-mails temporários"
+                    )
+                )
+            }.getOrNull() ?: 0L
+            _state.update {
+                it.copy(notice = if (id > 0) TempMailNotice.SAVED_VAULT else TempMailNotice.VAULT_ERROR)
+            }
         }
     }
 
     fun onAddressCopied() = _state.update { it.copy(notice = TempMailNotice.ADDRESS_COPIED) }
+    fun onCodeCopied() = _state.update { it.copy(notice = TempMailNotice.CODE_COPIED) }
     fun consumeNotice() = _state.update { it.copy(notice = null) }
 
     private fun fail(error: Throwable) {
@@ -143,17 +204,20 @@ class TempMailViewModel(private val repository: TempMailRepository) : ViewModel(
 @Composable
 fun TempMailScreen(container: AppContainer, navController: NavHostController) {
     val viewModel: TempMailViewModel = viewModel(factory = viewModelFactory {
-        initializer { TempMailViewModel(container.tempMailRepository) }
+        initializer { TempMailViewModel(container.tempMailRepository, container.vaultRepository) }
     })
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val clipboard = LocalClipboardManager.current
-    var confirmRemove by remember { mutableStateOf(false) }
+    var pendingRemove by remember { mutableStateOf<TempMailSession?>(null) }
 
     val noticeText = when (state.notice) {
         TempMailNotice.CREATED -> stringResource(R.string.temp_mail_created)
-        TempMailNotice.DELETED -> stringResource(R.string.temp_mail_deleted)
+        TempMailNotice.REMOVED -> stringResource(R.string.temp_mail_deleted)
         TempMailNotice.ADDRESS_COPIED -> stringResource(R.string.temp_mail_address_copied)
+        TempMailNotice.CODE_COPIED -> stringResource(R.string.temp_mail_code_copied)
+        TempMailNotice.SAVED_VAULT -> stringResource(R.string.temp_mail_saved_vault)
+        TempMailNotice.VAULT_ERROR -> stringResource(R.string.temp_mail_vault_error)
         null -> null
     }
     LaunchedEffect(state.notice) {
@@ -193,25 +257,28 @@ fun TempMailScreen(container: AppContainer, navController: NavHostController) {
                 modifier = Modifier.padding(padding),
                 state = state,
                 genericError = genericError,
-                onCopy = { address ->
-                    clipboard.setText(AnnotatedString(address))
-                    viewModel.onAddressCopied()
+                onCopy = { text, isCode ->
+                    clipboard.setText(AnnotatedString(text))
+                    if (isCode) viewModel.onCodeCopied() else viewModel.onAddressCopied()
                 },
                 onRefresh = viewModel::refresh,
                 onGenerate = viewModel::generateAddress,
-                onRemove = { confirmRemove = true },
-                onToggle = viewModel::toggleMessage
+                onSelect = viewModel::selectAddress,
+                onRemove = { session -> pendingRemove = session },
+                onToggle = viewModel::toggleMessage,
+                onSaveVault = viewModel::saveMessageToVault
             )
         }
     }
 
-    if (confirmRemove) {
+    val target = pendingRemove
+    if (target != null) {
         ConfirmDialog(
             title = stringResource(R.string.temp_mail_delete_title),
-            text = stringResource(R.string.temp_mail_delete_text),
+            text = target.address + "\n\n" + stringResource(R.string.temp_mail_delete_text),
             confirmLabel = stringResource(R.string.temp_mail_delete),
-            onConfirm = viewModel::removeLocal,
-            onDismiss = { confirmRemove = false },
+            onConfirm = { viewModel.removeAddress(target.address) },
+            onDismiss = { pendingRemove = null },
             destructive = true
         )
     }
@@ -260,11 +327,13 @@ private fun Inbox(
     modifier: Modifier,
     state: TempMailUiState,
     genericError: String,
-    onCopy: (String) -> Unit,
+    onCopy: (String, Boolean) -> Unit,
     onRefresh: () -> Unit,
     onGenerate: () -> Unit,
-    onRemove: () -> Unit,
-    onToggle: (String) -> Unit
+    onSelect: (String) -> Unit,
+    onRemove: (TempMailSession) -> Unit,
+    onToggle: (String) -> Unit,
+    onSaveVault: (TempMailMessage) -> Unit
 ) {
     val session = state.session ?: return
     LazyColumn(
@@ -291,7 +360,7 @@ private fun Inbox(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Button(onClick = { onCopy(session.address) }) {
+                        Button(onClick = { onCopy(session.address, false) }) {
                             Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.size(6.dp))
                             Text(stringResource(R.string.temp_mail_copy_address), maxLines = 1)
@@ -307,7 +376,7 @@ private fun Inbox(
                         TextButton(onClick = onGenerate, enabled = !state.busy) {
                             Text(stringResource(R.string.temp_mail_regenerate))
                         }
-                        TextButton(onClick = onRemove, enabled = !state.busy) {
+                        TextButton(onClick = { onRemove(session) }, enabled = !state.busy) {
                             Text(
                                 text = stringResource(R.string.temp_mail_delete),
                                 color = MaterialTheme.colorScheme.error
@@ -319,6 +388,59 @@ private fun Inbox(
         }
         if (state.error != null) {
             item { InfoBanner(text = genericError + "\n" + state.error, icon = Icons.Filled.MailOutline) }
+        }
+        if (state.sessions.isNotEmpty()) {
+            item { SectionTitle(stringResource(R.string.temp_mail_saved_title)) }
+            items(state.sessions, key = { "session:" + it.address }) { saved ->
+                val active = saved.address == session.address
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable(enabled = !active && !state.busy) {
+                        onSelect(saved.address)
+                    },
+                    colors = CardDefaults.cardColors(
+                        containerColor = if (active) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surfaceVariant
+                    )
+                ) {
+                    Row(
+                        modifier = Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = saved.address,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            val created = if (saved.createdAt > 0) saved.createdAt.formatShortDateTime() else ""
+                            Text(
+                                text = listOf(
+                                    if (active) stringResource(R.string.temp_mail_in_use) else "",
+                                    created
+                                ).filter { it.isNotBlank() }.joinToString(" • "),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        IconButton(onClick = { onCopy(saved.address, false) }) {
+                            Icon(
+                                Icons.Filled.Share,
+                                contentDescription = stringResource(R.string.temp_mail_copy_address),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        IconButton(onClick = { onRemove(saved) }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.temp_mail_delete),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                }
+            }
         }
         item { InfoBanner(text = stringResource(R.string.temp_mail_provider_note), icon = Icons.Filled.MailOutline) }
         item {
@@ -369,8 +491,37 @@ private fun Inbox(
                             )
                         }
                         if (opened) {
-                            Spacer(Modifier.height(8.dp))
                             val body = message.bodyText.ifBlank { stripHtml(message.bodyHtml) }
+                            val code = extractCode(body)
+                            if (code != null) {
+                                Spacer(Modifier.height(8.dp))
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(start = 12.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = stringResource(R.string.temp_mail_code_label),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                            Text(
+                                                text = code,
+                                                style = MaterialTheme.typography.titleLarge,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                        }
+                                        TextButton(onClick = { onCopy(code, true) }) {
+                                            Text(stringResource(R.string.temp_mail_copy_code))
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.height(8.dp))
                             Text(
                                 text = body.ifBlank { stringResource(R.string.temp_mail_body_empty) },
                                 style = MaterialTheme.typography.bodyMedium
@@ -383,6 +534,10 @@ private fun Inbox(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            OutlinedButton(onClick = { onSaveVault(message) }) {
+                                Text(stringResource(R.string.temp_mail_save_vault))
                             }
                         }
                     }
@@ -399,6 +554,16 @@ private fun stripHtml(html: String): String = html
     .replace("&amp;", "&")
     .replace(Regex("\\s+"), " ")
     .trim()
+
+/** Procura código de verificação perto de palavras-chave; cai para um número de 6 dígitos isolado. */
+private fun extractCode(text: String): String? {
+    if (text.isBlank()) return null
+    val contextual = Regex(
+        "(?i)(?:c[oó]digo|code|otp|verifica\\w*|pin|token)\\D{0,16}(\\d{4,8})\\b"
+    ).find(text)
+    if (contextual != null) return contextual.groupValues[1]
+    return Regex("(?<!\\d)(\\d{6})(?!\\d)").find(text)?.groupValues?.get(1)
+}
 
 private fun isoShort(iso: String): String = runCatching {
     Instant.parse(iso).toEpochMilli().formatShortDateTime()

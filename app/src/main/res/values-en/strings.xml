@@ -355,7 +355,7 @@
     <string name="temp_mail_from">From</string>
     <string name="temp_mail_to">To</string>
     <string name="temp_mail_attachments">Attachments</string>
-    <string name="temp_mail_provider_note">Mailbox created through temp-mail.io — no Google account and no key. Addresses and messages live at the provider and expire from inactivity.</string>
+    <string name="temp_mail_provider_note">Mailbox via temp-mail.io — no key and no Google account. On the free plan messages last about 1 day and the address stops receiving after hours of inactivity. Not a permanent account: for accounts that matter, use your own domain or a Gmail alias.</string>
     <string name="temp_mail_error_generic">Could not reach the temp mail provider. Check your connection and try again.</string>
     <string name="temp_mail_body_empty">(message has no plain-text body)</string>
 
@@ -388,4 +388,12 @@
     <string name="home_saved_numbers">%1$d saved numbers</string>
     <string name="home_services">Services</string>
     <string name="home_mail_active">Your temporary address</string>
+    <string name="temp_mail_saved_title">Saved addresses</string>
+    <string name="temp_mail_in_use">In use</string>
+    <string name="temp_mail_code_label">Verification code</string>
+    <string name="temp_mail_copy_code">Copy code</string>
+    <string name="temp_mail_code_copied">Code copied</string>
+    <string name="temp_mail_save_vault">Save to vault</string>
+    <string name="temp_mail_saved_vault">Message saved to vault</string>
+    <string name="temp_mail_vault_error">Could not save to the vault.</string>
 </resources>

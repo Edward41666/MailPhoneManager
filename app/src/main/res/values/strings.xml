@@ -362,7 +362,7 @@
     <string name="temp_mail_from">De</string>
     <string name="temp_mail_to">Para</string>
     <string name="temp_mail_attachments">Anexos</string>
-    <string name="temp_mail_provider_note">Caixa criada via temp-mail.io — sem conta Google e sem chave. Endereços e mensagens ficam no provedor e expiram por inatividade.</string>
+    <string name="temp_mail_provider_note">Caixa via temp-mail.io — sem chave e sem conta Google. No plano grátis as mensagens duram cerca de 1 dia e o endereço para de receber após horas sem uso. Não serve como conta permanente: para contas que importam, use domínio próprio ou um alias do seu Gmail.</string>
     <string name="temp_mail_error_generic">Falha ao falar com o provedor de e-mail temporário. Verifique a conexão e tente de novo.</string>
     <string name="temp_mail_body_empty">(mensagem sem corpo de texto)</string>
 
@@ -395,4 +395,12 @@
     <string name="home_saved_numbers">%1$d números salvos</string>
     <string name="home_services">Serviços</string>
     <string name="home_mail_active">Seu endereço temporário</string>
+    <string name="temp_mail_saved_title">Endereços salvos</string>
+    <string name="temp_mail_in_use">Em uso</string>
+    <string name="temp_mail_code_label">Código de verificação</string>
+    <string name="temp_mail_copy_code">Copiar código</string>
+    <string name="temp_mail_code_copied">Código copiado</string>
+    <string name="temp_mail_save_vault">Salvar no cofre</string>
+    <string name="temp_mail_saved_vault">Mensagem salva no cofre</string>
+    <string name="temp_mail_vault_error">Não foi possível salvar no cofre.</string>
 </resources>
