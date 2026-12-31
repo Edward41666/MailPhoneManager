@@ -9,6 +9,8 @@ import com.mailphonemanager.app.data.repository.MailRepository
 import com.mailphonemanager.app.data.repository.PhoneRepository
 import com.mailphonemanager.app.data.repository.TwilioRepository
 import com.mailphonemanager.app.data.repository.VaultRepository
+import com.mailphonemanager.app.data.temp.TempMailRepository
+import com.mailphonemanager.app.data.temp.TempPhoneRepository
 import com.mailphonemanager.app.mail.SyncScheduler
 import com.mailphonemanager.app.network.NetworkModule
 import com.mailphonemanager.app.notifications.NotificationHelper
@@ -42,6 +44,8 @@ class AppContainer(context: Context) {
     val phoneRepository = PhoneRepository(database.phoneNumberDao())
     val deviceSmsReader = DeviceSmsReader(appContext)
     val twilioRepository = TwilioRepository(appContext, crypto, networkModule.twilioApi, database.phoneNumberDao(), database.providerSmsDao(), notifications, settingsStore)
+    val tempMailRepository = TempMailRepository(appContext, crypto, gson, networkModule.tempMailApi)
+    val tempPhoneRepository = TempPhoneRepository(networkModule.tempPhoneApi)
     val backupManager = BackupManager(database, gson)
     val driveBackupClient = DriveBackupClient(networkModule.okHttp, gson, tokenVault, networkModule.driveApi)
     val syncScheduler = SyncScheduler(appContext)

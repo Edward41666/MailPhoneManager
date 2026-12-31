@@ -35,4 +35,6 @@ class NetworkModule(debug: Boolean) {
     val userInfoApi: UserInfoApi = retrofit("https://www.googleapis.com/").create(UserInfoApi::class.java)
     val driveApi: DriveApi = retrofit("https://www.googleapis.com/").create(DriveApi::class.java)
     val twilioApi: TwilioApi = retrofit("https://api.twilio.com/").create(TwilioApi::class.java)
+    val tempMailApi: TempMailApi = retrofit("https://api.internal.temp-mail.io/").create(TempMailApi::class.java)
+    val tempPhoneApi: TempPhoneApi = retrofit("https://getvirtualphonenumber.com/").create(TempPhoneApi::class.java)
 }

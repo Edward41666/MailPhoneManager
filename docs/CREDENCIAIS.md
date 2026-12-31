@@ -98,7 +98,13 @@ A integração é **somente leitura** e opcional. O usuário informa as própria
 
 Requisitos na Twilio: a conta precisa ter números comprados (incoming phone numbers). Envio de SMS, compra de números e chamadas não são feitos pelo app.
 
-## 3. Nenhuma credencial no repositório
+## 3. E-mail e telefone temporários (sem credenciais)
+
+- **E-mail temporário**: `POST https://api.internal.temp-mail.io/api/v3/email/new` devolve `{ email, token }`; a caixa é lida em `GET /api/v3/email/{email}/messages`. Sem chave, sem conta. É o backend interno do temp-mail.io, sem contrato público — pode mudar ou limitar taxa sem aviso.
+- **Telefone temporário**: `https://getvirtualphonenumber.com/api/v1/countries`, `/numbers?country=...` e `/sms?number=...`. API aberta, sem chave.
+- Nada disso exige configuração; funciona no primeiro uso com internet.
+
+## 4. Nenhuma credencial no repositório
 
 - Não há chaves, tokens, `google-services.json` nem `keystore.properties` no código.
 - `keystore.properties`, keystores e `local.properties` são locais e não devem ser versionados.

@@ -50,6 +50,8 @@ import com.mailphonemanager.app.ui.settings.IntegrationsScreen
 import com.mailphonemanager.app.ui.settings.PrivacyScreen
 import com.mailphonemanager.app.ui.settings.SettingsScreen
 import com.mailphonemanager.app.ui.settings.StorageScreen
+import com.mailphonemanager.app.ui.temp.TempMailScreen
+import com.mailphonemanager.app.ui.temp.TempPhoneScreen
 import com.mailphonemanager.app.ui.theme.MpmTheme
 import com.mailphonemanager.app.ui.vault.VaultEditScreen
 import com.mailphonemanager.app.ui.vault.VaultScreen
@@ -122,6 +124,8 @@ private fun MainNavigation(container: AppContainer) {
             composable(Routes.PHONE) { PhoneScreen(container, navController) }
             composable(Routes.VAULT) { VaultScreen(container, navController) }
             composable(Routes.SETTINGS) { SettingsScreen(container, navController) }
+            composable(Routes.TEMP_MAIL) { TempMailScreen(container, navController) }
+            composable(Routes.TEMP_PHONE) { TempPhoneScreen(container, navController) }
 
             composable(
                 route = Routes.MESSAGE,

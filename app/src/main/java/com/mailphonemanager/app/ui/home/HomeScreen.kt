@@ -33,6 +33,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -62,7 +63,9 @@ import com.mailphonemanager.app.ui.components.AppTopBar
 import com.mailphonemanager.app.ui.components.EmptyState
 import com.mailphonemanager.app.ui.components.LoadingScreen
 import com.mailphonemanager.app.ui.components.SectionTitle
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
@@ -187,6 +190,34 @@ fun HomeScreen(container: AppContainer, navController: NavHostController) {
                             }
                         }
                     }
+                    item {
+                        val tempAddress by produceState<String?>(initialValue = null) {
+                            value = withContext(Dispatchers.IO) {
+                                runCatching { container.tempMailRepository.current()?.address }.getOrNull()
+                            }
+                        }
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            ServiceCard(
+                                icon = Icons.Filled.MailOutline,
+                                title = stringResource(R.string.home_temp_mail),
+                                subtitle = tempAddress ?: stringResource(R.string.home_no_mail),
+                                highlight = tempAddress != null,
+                                onClick = { navController.navigate(Routes.TEMP_MAIL) },
+                                modifier = Modifier.weight(1f)
+                            )
+                            ServiceCard(
+                                icon = Icons.Filled.Phone,
+                                title = stringResource(R.string.home_temp_phone),
+                                subtitle = stringResource(R.string.home_temp_phone_sub),
+                                highlight = false,
+                                onClick = { navController.navigate(Routes.TEMP_PHONE) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                     item { SectionTitle(stringResource(R.string.home_latest_messages)) }
                     if (state.messages.isEmpty()) {
                         item {
@@ -270,6 +301,32 @@ fun HomeScreen(container: AppContainer, navController: NavHostController) {
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun ServiceCard(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    subtitle: String,
+    highlight: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Card(
+        modifier = modifier.clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(
+            containerColor = if (highlight) MaterialTheme.colorScheme.primaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
+        )
+    ) {
+        Column(modifier = Modifier.padding(14.dp)) {
+            Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+            Spacer(Modifier.height(8.dp))
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -14,6 +14,9 @@ O Mail & Phone Manager não opera servidor próprio. Os dados ficam no aparelho,
 | Números cadastrados | Banco local | Exibir, editar, copiar, discar e salvar no cofre. |
 | SMS do aparelho | Somente exibição (não é copiado para o banco) | Mostrar as mensagens da caixa do dispositivo sob permissão `READ_SMS`. |
 | Números virtuais e SMS recebidas da Twilio | Banco local | Exibir números virtuais e mensagens recebidas (somente leitura). |
+| Endereço e token de e-mail temporário | Prefs cifradas (Android Keystore) | Acessar a caixa descartável criada no temp-mail.io. |
+| Mensagens da caixa temporária | Somente exibição (buscadas do provedor) | Ler códigos e mensagens do endereço descartável. |
+| Número temporário selecionado | Somente exibição | Consultar SMS públicas no getvirtualphonenumber.com. |
 | Credenciais Twilio | Prefs cifradas (Android Keystore) | Autenticar chamadas de leitura à API da Twilio. |
 | Itens do cofre | Banco local | Organizar e-mails, telefones, contatos e notas. |
 | PIN | Hash PBKDF2 com salt | Desbloquear o app por PIN. |
@@ -39,6 +42,8 @@ Os dados só são enviados aos seguintes destinatários, quando o usuário usa a
 - **Google (Gmail API)** — leitura, envio, arquivamento, spam, lixeira, exclusão e rascunhos das contas autorizadas.
 - **Google (Drive API)** — apenas arquivos de backup criados pelo app (escopo `drive.file`), já cifrados com a senha do usuário.
 - **Twilio API** — leitura de números virtuais e mensagens recebidas, com credenciais fornecidas pelo usuário.
+- **temp-mail.io (api.internal.temp-mail.io)** — criação do endereço descartável e leitura da caixa temporária, sem chave.
+- **getvirtualphonenumber.com** — lista de números públicos, filtro por país e leitura das SMS recebidas, sem chave.
 
 Nenhum dado é vendido, alugado ou compartilhado para publicidade. Não há SDKs de análise, rastreamento ou anúncios.
 
@@ -47,6 +52,8 @@ Nenhum dado é vendido, alugado ou compartilhado para publicidade. Não há SDKs
 - Remover uma conta do Gmail apaga token, e-mails em cache e o registro da conta no aparelho.
 - Limpar o cache de e-mails remove apenas as cópias locais; as mensagens permanecem na conta do Gmail.
 - Desconectar a Twilio apaga credenciais, números virtuais e mensagens do provedor armazenadas.
+- Remover o endereço temporário do app apaga endereço e token locais; a caixa no temp-mail.io expira por inatividade.
+- Números temporários e SMS públicas não são gravados no aparelho; ficam no provedor.
 - Excluir um item do cofre ou um número remove o registro do banco local.
 - Desinstalar o app remove banco, prefs e chaves do Keystore. Backups exportados pelo usuário permanecem onde foram salvos.
 

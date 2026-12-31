@@ -8,6 +8,8 @@ object Routes {
     const val PHONE = "phone"
     const val VAULT = "vault"
     const val SETTINGS = "settings"
+    const val TEMP_MAIL = "temp-mail"
+    const val TEMP_PHONE = "temp-phone"
 
     const val MESSAGE = "message/{messageId}"
     fun message(id: String) = "message/${Uri.encode(id)}"

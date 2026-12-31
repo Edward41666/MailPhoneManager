@@ -1,8 +1,8 @@
 # Mail & Phone Manager 1.0.0
 
-App Android nativo em Kotlin + Jetpack Compose (Material 3) para gerenciar contas do Gmail, números de telefone, SMS do próprio aparelho, números virtuais Twilio (opcional), cofre pessoal e backup criptografado local/Google Drive.
+App Android nativo em Kotlin + Jetpack Compose (Material 3) para gerenciar contas do Gmail, números de telefone, SMS do próprio aparelho, números virtuais Twilio (opcional), e-mail e telefone temporários, cofre pessoal e backup criptografado local/Google Drive.
 
-Não há servidor próprio, recursos simulados ou credenciais embutidas. Todas as integrações usam as APIs oficiais do Google e da Twilio com credenciais fornecidas pelo próprio usuário.
+Não há servidor próprio, recursos simulados ou credenciais embutidas. As integrações usam as APIs do Google e da Twilio com credenciais fornecidas pelo próprio usuário, além de endpoints públicos sem chave para e-mail e telefone temporários.
 
 ## Funcionalidades
 
@@ -25,6 +25,17 @@ Não há servidor próprio, recursos simulados ou credenciais embutidas. Todas a
   - **SMS do aparelho**: leitura autorizada via provedor oficial do Android (`Telephony.Sms`), com permissão `READ_SMS`.
   - **Provedor (Twilio)**: mensagens recebidas nos números virtuais da conta Twilio conectada (somente leitura).
 - Não há interceptação de SMS, envio de SMS da Twilio, alteração de chamadas ou número ilimitado.
+
+### E-mail temporário (descartável, sem conta Google)
+- Gera um endereço descartável na hora via `api.internal.temp-mail.io` (API pública do temp-mail.io, sem chave e sem login).
+- Caixa de entrada com remetente, assunto, data e corpo completo (texto ou HTML limpo); anexos listados.
+- Copiar endereço, atualizar caixa, gerar novo endereço, remover do app.
+- Endereço e token ficam cifrados pelo Android Keystore; a caixa vive no provedor e expira por inatividade.
+
+### Telefone temporário (números públicos)
+- Lista números públicos com SMS recebidas via `getvirtualphonenumber.com/api/v1` (API aberta, sem chave e sem conta).
+- Filtro por país, cópia do número, atualização da lista e das SMS, exibição de remetente, texto e código de verificação detectado.
+- Números compartilhados: servem para cadastros descartáveis e testes, não para contas importantes.
 
 ### Cofre
 - Itens dos tipos E-mail, Telefone, Contato e Nota, com título, conteúdo, categoria e favorito.
@@ -63,10 +74,11 @@ app/src/main/java/com/mailphonemanager/app/
 ├── data/
 │   ├── database/              # Room: entidades, DAOs, conversores, banco
 │   ├── prefs/                 # DataStore de configurações
-│   └── repository/            # Mail, Phone, Vault, Twilio
+│   ├── repository/            # Mail, Phone, Vault, Twilio
+│   └── temp/                  # TempMailRepository, TempPhoneRepository
 ├── di/AppContainer.kt         # grafo de dependências
 ├── mail/                      # mapper Gmail, WorkManager worker e scheduler
-├── network/                   # Retrofit: Gmail, Drive/UserInfo, Twilio
+├── network/                   # Retrofit: Gmail, Drive/UserInfo, Twilio, temp-mail.io, getvirtualphonenumber
 ├── notifications/             # canais e notificações
 ├── phone/                     # leitura de SMS do aparelho
 ├── security/                  # Keystore, prefs cifradas, token vault, PIN, bloqueio
@@ -120,3 +132,5 @@ Sem esses segredos o job de release apenas registra um aviso e não falha.
 - A integração Twilio é opcional e somente leitura (números virtuais e SMS recebidas). Envio de SMS não é feito.
 - A leitura de SMS do aparelho exige a permissão `READ_SMS` concedida pelo usuário e funciona apenas enquanto o app está em primeiro plano.
 - O bloqueio por PIN não tem recuperação; esquecendo o PIN, limpe os dados do app no Android.
+- E-mail temporário depende do backend interno do temp-mail.io (sem contrato público; pode mudar ou limitar taxa sem aviso) e expira por inatividade — não use para contas que importam.
+- Telefone temporário usa números públicos compartilhados: qualquer pessoa lê as mesmas SMS. Não há envio de SMS nem chamadas por esses números.
