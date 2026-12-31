@@ -1,0 +1,11 @@
+# Gson models are serialized by field name.
+-keep class com.mailphonemanager.app.network.** { <fields>; }
+-keep class com.mailphonemanager.app.storage.BackupPayload { *; }
+-keep class com.mailphonemanager.app.storage.BackupAccount { *; }
+-keep class com.mailphonemanager.app.storage.BackupPhoneNumber { *; }
+-keep class com.mailphonemanager.app.storage.BackupVaultItem { *; }
+-keepattributes Signature, *Annotation*, InnerClasses, EnclosingMethod
+-dontwarn okhttp3.**
+-dontwarn retrofit2.**
+-dontwarn org.conscrypt.**
+-keep class androidx.lifecycle.CoroutineLiveData { *; }

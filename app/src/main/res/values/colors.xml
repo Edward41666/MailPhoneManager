@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="mpm_background_light">#FAFDFB</color>
+    <color name="mpm_background_dark">#101413</color>
+    <color name="ic_launcher_background">#00695C</color>
+</resources>
